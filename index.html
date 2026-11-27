@@ -677,7 +677,7 @@
       <div class="input-group">
         <label>HEV車燃費</label>
         <div class="input-row">
-          <input type="range" id="hevFuel" min="15" max="40" value="25" step="0.5">
+          <input type="range" id="hevFuel" min="15" max="40" value="25" step="0.1">
           <div class="value-box">
             <input type="text" class="value-input" id="hevFuelVal" value="25.0">
             <span class="unit">km/L</span>
@@ -687,7 +687,7 @@
       <div class="input-group">
         <label>ガソリン車燃費</label>
         <div class="input-row">
-          <input type="range" id="gasFuel" min="8" max="25" value="15" step="0.5">
+          <input type="range" id="gasFuel" min="8" max="25" value="15" step="0.1">
           <div class="value-box">
             <input type="text" class="value-input" id="gasFuelVal" value="15.0">
             <span class="unit">km/L</span>
@@ -726,7 +726,7 @@
     <div class="summary-card card-breakeven">
       <div class="label">損益分岐年数</div>
       <div class="value" id="breakevenYear">8</div>
-      <div class="value-unit">年目</div>
+      <div class="value-unit" id="breakevenUnit">年目</div>
     </div>
   </div>
 
@@ -808,24 +808,33 @@ function calculate() {
   if (active !== $('gasFuelVal')) $('gasFuelVal').value = v.gasFuel.toFixed(1);
   if (active !== $('priceDiffVal')) $('priceDiffVal').value = fmt(v.priceDiff);
 
-  const annualHev = Math.round((v.annualKm / v.hevFuel) * v.gasPrice);
-  const annualGas = Math.round((v.annualKm / v.gasFuel) * v.gasPrice);
-  const annualSave = annualGas - annualHev;
-  const breakevenYear = annualSave > 0 ? Math.ceil(v.priceDiff / annualSave) : 99;
+  // 端数は表示する瞬間にだけ丸める。燃費は10倍した整数にして、割り算を最後の1回にする
+  const hev10 = Math.round(v.hevFuel * 10);
+  const gas10 = Math.round(v.gasFuel * 10);
+  const cost = (years, fuel10) => (v.annualKm * years * v.gasPrice * 10) / fuel10;
+  const saving = years => (v.annualKm * years * v.gasPrice * 10 * (gas10 === hev10 ? 0 : hev10 - gas10)) / (hev10 * gas10);
+  const yen = n => fmt(Math.round(n) + 0); // + 0 は「-0」表示を防ぐ
 
-  $('annualHev').textContent = fmt(annualHev);
-  $('annualGas').textContent = fmt(annualGas);
-  $('annualSave').textContent = fmt(annualSave);
-  $('breakevenYear').textContent = breakevenYear > 13 ? '13+' : breakevenYear;
+  // 損益分岐: 車両代金差額残が初めて0以下になる年（13年以内になければ null）
+  let breakevenYear = null;
+  for (let y = 1; y <= 13; y++) {
+    if (v.priceDiff - saving(y) <= 0) { breakevenYear = y; break; }
+  }
+
+  $('annualHev').textContent = yen(cost(1, hev10));
+  $('annualGas').textContent = yen(cost(1, gas10));
+  $('annualSave').textContent = yen(saving(1));
+  $('breakevenYear').textContent = breakevenYear === null ? '13年以上' : breakevenYear;
+  $('breakevenUnit').style.visibility = breakevenYear === null ? 'hidden' : 'visible';
 
   const tbody = $('tableBody');
   tbody.innerHTML = '';
   const years = [];
   for (let y = 1; y <= 13; y++) {
     const cumKm = v.annualKm * y;
-    const cumHev = annualHev * y;
-    const cumGas = annualGas * y;
-    const diff = cumGas - cumHev;
+    const cumHev = cost(y, hev10);
+    const cumGas = cost(y, gas10);
+    const diff = saving(y);
     const remaining = v.priceDiff - diff;
     const isBreakeven = y === breakevenYear;
 
@@ -836,10 +845,10 @@ function calculate() {
     tr.innerHTML = `
       <td>${y}年</td>
       <td>${fmt(cumKm)} km</td>
-      <td>${fmt(cumHev)} 円</td>
-      <td>${fmt(cumGas)} 円</td>
-      <td>${fmt(diff)} 円</td>
-      <td class="${remaining < 0 ? 'negative' : 'positive'}">${fmt(remaining)} 円</td>
+      <td>${yen(cumHev)} 円</td>
+      <td>${yen(cumGas)} 円</td>
+      <td>${yen(diff)} 円</td>
+      <td class="${remaining < 0 ? 'negative' : 'positive'}">${yen(remaining)} 円</td>
     `;
     tbody.appendChild(tr);
   }
@@ -893,7 +902,7 @@ function drawLineChart(years, breakevenYear) {
   });
 
   // Breakeven dashed line
-  if (breakevenYear <= 13) {
+  if (breakevenYear !== null) {
     const bx = pad.left + ((breakevenYear - 1) / (years.length - 1)) * cw;
     ctx.strokeStyle = '#b83a2a';
     ctx.lineWidth = 1;

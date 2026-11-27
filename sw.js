@@ -1,9 +1,8 @@
-var CACHE_NAME = 'fuel-compare-v1';
+var CACHE_NAME = 'fuel-compare-v2';
 var ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'
+  './manifest.json'
 ];
 
 self.addEventListener('install', function(e) {
