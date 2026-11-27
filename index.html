@@ -132,6 +132,19 @@
     gap: 12px;
   }
 
+  /* 項目名の行。右端に月間走行距離を置く */
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 32px;
+  }
+  .month-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   .input-row input[type="range"] {
     flex: 1;
     -webkit-appearance: none;
@@ -175,7 +188,8 @@
     flex-shrink: 0;
   }
 
-  .input-row .value-input {
+  .input-row .value-input,
+  .month-box .value-input {
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -191,12 +205,14 @@
     transition: border-color 0.15s;
   }
 
-  .input-row .value-input:focus {
+  .input-row .value-input:focus,
+  .month-box .value-input:focus {
     border-color: #3b82c4;
     box-shadow: 0 0 0 2px rgba(59,130,196,0.15);
   }
 
-  .input-row .unit {
+  .input-row .unit,
+  .month-box .unit {
     font-size: 12px;
     color: var(--ink-muted);
     min-width: 28px;
@@ -459,6 +475,16 @@
     .input-group label { font-size: 9px !important; margin-bottom: 1px !important; }
     .input-row { gap: 4px !important; }
     .input-row input[type="range"] { display: none !important; }
+    .label-row { min-height: 0 !important; gap: 8px !important; }
+    .month-box { gap: 3px !important; }
+    .month-box .value-input {
+      font-size: 9px !important;
+      width: 48px !important;
+      height: 13px !important;
+      padding: 0 3px !important;
+      margin: -2px 0 !important; /* 行の高さを増やさず、印刷を1枚に保つ */
+    }
+    .month-box .unit { font-size: 9px !important; min-width: 0 !important; }
     .input-row .value-input {
       font-size: 11px !important;
       padding: 2px 5px !important;
@@ -578,12 +604,15 @@
       width: 26px;
       height: 26px;
     }
-    .input-row .value-input {
+    .label-row { min-height: 0; }
+    .input-row .value-input,
+    .month-box .value-input {
       font-size: 15px;
       width: 85px;
       padding: 6px 8px;
     }
-    .input-row .unit { font-size: 12px; }
+    .input-row .unit,
+    .month-box .unit { font-size: 12px; }
 
     /* サマリーカード */
     .summary-row {
@@ -655,7 +684,7 @@
   <div class="input-section">
     <div class="input-grid">
       <div class="input-group">
-        <label>ガソリン単価</label>
+        <div class="label-row"><label>ガソリン単価</label></div>
         <div class="input-row">
           <input type="range" id="gasPrice" min="100" max="250" value="170" step="1">
           <div class="value-box">
@@ -665,9 +694,16 @@
         </div>
       </div>
       <div class="input-group">
-        <label>年間走行距離</label>
+        <div class="label-row">
+          <label>年間走行距離</label>
+          <div class="month-box">
+            <span class="unit">月間</span>
+            <input type="text" class="value-input" id="monthKmVal" value="833" aria-label="月間走行距離">
+            <span class="unit">km</span>
+          </div>
+        </div>
         <div class="input-row">
-          <input type="range" id="annualKm" min="3000" max="30000" value="10000" step="1000">
+          <input type="range" id="annualKm" min="3000" max="30000" value="10000" step="500">
           <div class="value-box">
             <input type="text" class="value-input" id="annualKmVal" value="10,000">
             <span class="unit">km</span>
@@ -787,10 +823,19 @@ const inputs = {
   priceDiff: $('priceDiff'),
 };
 
+// 年間走行距離の正本（1km単位）。スライダーは500km刻みの位置を示すだけ
+let annualKm = Number(inputs.annualKm.value);
+
+function setAnnualKm(km) {
+  const sl = inputs.annualKm;
+  annualKm = Math.max(Number(sl.min), Math.min(Number(sl.max), Math.round(km)));
+  sl.value = annualKm;
+}
+
 function getValues() {
   return {
     gasPrice: Number(inputs.gasPrice.value),
-    annualKm: Number(inputs.annualKm.value),
+    annualKm,
     hevFuel: Number(inputs.hevFuel.value),
     gasFuel: Number(inputs.gasFuel.value),
     priceDiff: Number(inputs.priceDiff.value),
@@ -804,6 +849,8 @@ function calculate() {
   const active = document.activeElement;
   if (active !== $('gasPriceVal')) $('gasPriceVal').value = fmt(v.gasPrice);
   if (active !== $('annualKmVal')) $('annualKmVal').value = fmt(v.annualKm);
+  // 月間は表示だけ四捨五入する。計算には年間の値を使う
+  if (active !== $('monthKmVal')) $('monthKmVal').value = fmt(Math.round(v.annualKm / 12));
   if (active !== $('hevFuelVal')) $('hevFuelVal').value = v.hevFuel.toFixed(1);
   if (active !== $('gasFuelVal')) $('gasFuelVal').value = v.gasFuel.toFixed(1);
   if (active !== $('priceDiffVal')) $('priceDiffVal').value = fmt(v.priceDiff);
@@ -1074,6 +1121,9 @@ function drawCharts(years, breakevenYear) {
   drawBarChart(years);
 }
 
+// スライダーを操作したときだけ、年間走行距離をスライダーの値にする（calculateより先に登録）
+inputs.annualKm.addEventListener('input', () => { annualKm = Number(inputs.annualKm.value); });
+
 Object.values(inputs).forEach(input => {
   input.addEventListener('input', calculate);
 });
@@ -1082,6 +1132,7 @@ Object.values(inputs).forEach(input => {
 const inputBoxBindings = [
   { box: 'gasPriceVal', slider: 'gasPrice', parse: v => parseInt(v.replace(/,/g, '')) },
   { box: 'annualKmVal', slider: 'annualKm', parse: v => parseInt(v.replace(/,/g, '')) },
+  { box: 'monthKmVal', slider: 'annualKm', parse: v => parseFloat(v.replace(/,/g, '')) * 12 },
   { box: 'hevFuelVal', slider: 'hevFuel', parse: v => parseFloat(v) },
   { box: 'gasFuelVal', slider: 'gasFuel', parse: v => parseFloat(v) },
   { box: 'priceDiffVal', slider: 'priceDiff', parse: v => parseInt(v.replace(/,/g, '')) },
@@ -1092,9 +1143,12 @@ inputBoxBindings.forEach(({ box, slider, parse }) => {
   boxEl.addEventListener('change', () => {
     const val = parse(boxEl.value);
     if (!isNaN(val)) {
-      const sl = $(slider);
-      const clamped = Math.max(Number(sl.min), Math.min(Number(sl.max), val));
-      sl.value = clamped;
+      if (slider === 'annualKm') {
+        setAnnualKm(val);
+      } else {
+        const sl = $(slider);
+        sl.value = Math.max(Number(sl.min), Math.min(Number(sl.max), val));
+      }
       calculate();
     }
   });

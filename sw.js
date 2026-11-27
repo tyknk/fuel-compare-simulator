@@ -1,4 +1,4 @@
-var CACHE_NAME = 'fuel-compare-v4';
+var CACHE_NAME = 'fuel-compare-v5';
 var ASSETS = [
   './',
   './index.html',
