@@ -132,15 +132,10 @@
     gap: 12px;
   }
 
-  /* 項目名の行。右端に月間走行距離を置く */
-  .label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 32px;
-  }
+  /* 月間走行距離。年間の入力欄の真下に右寄せで置く */
   .month-box {
     display: flex;
+    justify-content: flex-end;
     align-items: center;
     gap: 6px;
   }
@@ -475,14 +470,20 @@
     .input-group label { font-size: 9px !important; margin-bottom: 1px !important; }
     .input-row { gap: 4px !important; }
     .input-row input[type="range"] { display: none !important; }
-    .label-row { min-height: 0 !important; gap: 8px !important; }
-    .month-box { gap: 3px !important; }
+    /* 印刷は高さを増やさないため、月間を年間の右隣に並べて1枚に保つ */
+    .distance-group {
+      display: grid !important;
+      grid-template-columns: auto auto;
+      column-gap: 10px !important;
+      align-items: center;
+    }
+    .distance-group label { grid-column: 1 / -1; }
+    .month-box { gap: 4px !important; }
     .month-box .value-input {
-      font-size: 9px !important;
-      width: 48px !important;
-      height: 13px !important;
+      font-size: 11px !important;
+      width: 56px !important;
+      height: 18px !important;
       padding: 0 3px !important;
-      margin: -2px 0 !important; /* 行の高さを増やさず、印刷を1枚に保つ */
     }
     .month-box .unit { font-size: 9px !important; min-width: 0 !important; }
     .input-row .value-input {
@@ -604,7 +605,6 @@
       width: 26px;
       height: 26px;
     }
-    .label-row { min-height: 0; }
     .input-row .value-input,
     .month-box .value-input {
       font-size: 15px;
@@ -684,7 +684,7 @@
   <div class="input-section">
     <div class="input-grid">
       <div class="input-group">
-        <div class="label-row"><label>ガソリン単価</label></div>
+        <label>ガソリン単価</label>
         <div class="input-row">
           <input type="range" id="gasPrice" min="100" max="250" value="170" step="1">
           <div class="value-box">
@@ -693,21 +693,19 @@
           </div>
         </div>
       </div>
-      <div class="input-group">
-        <div class="label-row">
-          <label>年間走行距離</label>
-          <div class="month-box">
-            <span class="unit">月間</span>
-            <input type="text" class="value-input" id="monthKmVal" value="833" aria-label="月間走行距離">
-            <span class="unit">km</span>
-          </div>
-        </div>
+      <div class="input-group distance-group">
+        <label>年間走行距離</label>
         <div class="input-row">
           <input type="range" id="annualKm" min="3000" max="30000" value="10000" step="500">
           <div class="value-box">
             <input type="text" class="value-input" id="annualKmVal" value="10,000">
             <span class="unit">km</span>
           </div>
+        </div>
+        <div class="month-box">
+          <span class="unit">月間</span>
+          <input type="text" class="value-input" id="monthKmVal" value="833" aria-label="月間走行距離">
+          <span class="unit">km</span>
         </div>
       </div>
       <div class="input-group">
