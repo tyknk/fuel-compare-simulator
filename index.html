@@ -697,7 +697,7 @@
       <div class="input-group" style="grid-column: 1 / -1;">
         <label>車両価格差（HEVが高い分）</label>
         <div class="input-row">
-          <input type="range" id="priceDiff" min="100000" max="800000" value="350000" step="10000">
+          <input type="range" id="priceDiff" min="0" max="1500000" value="350000" step="10000">
           <div class="value-box">
             <input type="text" class="value-input" id="priceDiffVal" value="350,000">
             <span class="unit">円</span>
@@ -997,7 +997,7 @@ function drawBarChart(years) {
 
   const vals = years.map(y => y.remaining);
   const absMax = Math.max(Math.abs(Math.min(...vals)), Math.abs(Math.max(...vals)));
-  const niceMax = Math.ceil(absMax / 100000) * 100000;
+  const niceMax = Math.ceil(absMax / 100000) * 100000 || 100000; // 全て0円でも目盛りを作る
   const zeroY = pad.top + (niceMax / (niceMax * 2)) * ch;
 
   // Grid
